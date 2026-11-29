@@ -1,0 +1,17 @@
+{
+  "proof_file": "late-shift.json",
+  "issue": {"paper_id": "split-paper", "face": "front", "load_ref": "tray-split"},
+  "full_prefix": [
+    {"operation_id": "F1", "mask": "full"},
+    {"operation_id": "F2", "mask": "full"}
+  ],
+  "right": {"handoff_id": "R1", "zone": "right"},
+  "left": {"handoff_id": "L1", "zone": "left"},
+  "raise_both": {"operation_id": "A1", "target": [4, 3]},
+  "raise_left": {"operation_id": "A2", "target": [4, 2]},
+  "next_full": {"operation_id": "F3", "mask": "full"},
+  "left_flashes": [
+    {"operation_id": "F4", "mask": "left"},
+    {"operation_id": "F5", "mask": "left"}
+  ]
+}
