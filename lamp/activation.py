@@ -56,7 +56,13 @@ def accept_amendment(journal, body):
         flashes = journal.list_flashes(mount.paper_id)
         actual = sum_dose(flashes)
         proposed = revision_payload(active, operation_id, target)
-        if can_complete(proposed, actual):
+        sealed = journal.list_zone_seals(mount.paper_id)
+        if any(target[('left', 'right').index(entry['zone'])]
+               != active['target'][('left', 'right').index(entry['zone'])]
+               for entry in sealed):
+            outcome = ActivationOutcome(request, 'rejected', active, actual, len(flashes),
+                                        'zone_sealed')
+        elif can_complete(proposed, actual):
             journal.set_active_recipe(mount.paper_id, proposed)
             outcome = ActivationOutcome(request, 'accepted', proposed, actual, len(flashes), None)
         else:

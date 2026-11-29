@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from finish.qualification import QualifiedPaper
+from lamp.sealing import ZONES
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,3 +25,20 @@ def build_manifest(paper, snapshot, handoff_id):
                'recipe_id': paper.recipe['recipe_id'], 'dose': list(paper.dose),
                'last_flash_sequence': snapshot.sequence}
     return ArtifactManifest(artifact_id, handoff_id, paper, snapshot.flashes, receipt)
+
+
+def build_zone_manifest(sealed, handoff_id):
+    zone = sealed['zone']
+    recipe = sealed['recipe']
+    flashes = sealed['flashes']
+    zone_index = ZONES.index(zone)
+    zone_dose = sum(flash['increment'][zone_index] for flash in flashes)
+    artifact_id = f'artifact:{handoff_id}'
+    last_sequence = flashes[-1]['sequence'] if flashes else 0
+    receipt = {'receipt_id': f'develop-receipt:{handoff_id}', 'artifact_id': artifact_id,
+               'handoff_id': handoff_id, 'mount': sealed['mount'], 'zone': zone,
+               'recipe_id': recipe['recipe_id'], 'dose': zone_dose,
+               'last_flash_sequence': last_sequence}
+    return {'state': 'signed', 'artifact_id': artifact_id, 'handoff_id': handoff_id,
+            'mount': sealed['mount'], 'zone': zone, 'recipe': recipe,
+            'dose': zone_dose, 'flashes': flashes, 'receipt': receipt}

@@ -56,3 +56,12 @@ class PaperRegister:
         next_state = accept_handoff_state(paper['state'], paper['mount'], mount)
         self.db.execute('''UPDATE papers SET state = ?, handoff_id = ?, artifact_id = ?
             WHERE paper_id = ?''', (next_state, handoff_id, artifact_id, mount.paper_id))
+
+    def record_zone_handoff(self, mount, handoff_id, artifact_id, signed_zones):
+        paper = self.get_paper(mount.paper_id)
+        if paper['state'] != PaperState.MOUNTED:
+            raise BusinessError('paper_not_mounted')
+        if len(signed_zones) == 2:
+            self.db.execute('''UPDATE papers SET state = ?, handoff_id = ?, artifact_id = ?
+                WHERE paper_id = ?''',
+                            (PaperState.HANDED_OFF, handoff_id, artifact_id, mount.paper_id))

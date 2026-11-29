@@ -9,6 +9,7 @@ from contracts import BusinessError, Unavailable, connect, dump, identifier, obj
 from lamp.activation import accept_amendment, confirm_initial_recipe
 from lamp.exposure import FlashCommand, accept_flash
 from lamp.journal import LampJournal
+from lamp.sealing import accept_seal
 from lamp.view import lookup_outcome, read_snapshot
 from paper.mount import MountIdentity
 from recipes.freeze import FrozenRecipe
@@ -99,6 +100,8 @@ class LampApplication:
                 return confirm_initial_recipe(journal, mount, recipe)
             if path == '/flash':
                 return accept_flash(journal, FlashCommand.from_payload(body))
+            if path == '/seal':
+                return accept_seal(journal, body)
             if path == '/activate':
                 return accept_amendment(journal, body)
             if path == '/snapshot':

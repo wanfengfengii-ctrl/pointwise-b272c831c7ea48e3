@@ -52,6 +52,11 @@ def _first_flash(journal, command):
     if mask is None:
         return FlashResult(command.operation_id, 'mask_not_approved')
 
+    for seal in journal.list_zone_seals(command.mount.paper_id):
+        index = ('left', 'right').index(seal['zone'])
+        if mask['increment'][index] > 0:
+            return FlashResult(command.operation_id, 'zone_sealed')
+
     flashes = journal.list_flashes(command.mount.paper_id)
     candidate = apply_mask(sum_dose(flashes), mask['increment'])
     if not can_complete(active, candidate):

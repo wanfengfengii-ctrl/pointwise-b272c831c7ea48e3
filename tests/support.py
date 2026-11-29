@@ -163,6 +163,10 @@ def handoff_body(issued, handoff_id='D1'):
     return {'mount': issued['mount'], 'handoff_id': handoff_id}
 
 
+def zone_handoff_body(issued, handoff_id, zone):
+    return {'mount': issued['mount'], 'handoff_id': handoff_id, 'zone': zone}
+
+
 class WorkshopCase(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory(prefix='darkroom-test-'))

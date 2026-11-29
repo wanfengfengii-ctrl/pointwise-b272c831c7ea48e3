@@ -83,6 +83,7 @@ class RecipeStore:
             raise RuntimeError('amendment must be pending in the settlement transaction')
         outcome = result['outcome']
         if result['state'] == 'accepted':
+            self.save_frozen(outcome['recipe'])
             self.db.execute('UPDATE current_recipes SET body = ? WHERE paper_id = ?',
                             (dump(outcome['recipe']), paper_id))
         self.record_verified_dose(paper_id, outcome['at_sequence'], outcome['dose'])

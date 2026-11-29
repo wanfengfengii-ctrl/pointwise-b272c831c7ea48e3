@@ -46,7 +46,7 @@ curl -sS -H 'Content-Type: application/json' -d '{"paper_id":"P","face":"front",
 | `/issue` | `recipe_id`、`paper_id`、`face`（`front` 或 `back`）、`load_ref` | `mounted` 或 `mount_pending`，随附原配方和 `mount`。 |
 | `/amend` | `paper_id`、`operation_id`、`target` 两格数组 | `pending`、`accepted` 或 `rejected`，携原请求值、已查实 `outcome` 和成功 `receipt`。同一纸同一时刻只有一个在办改方。 |
 | `/status` | `paper_id`，可加改方 `operation_id` | 纸件状态、正式 `recipe`、`verified_dose`、`verified_sequence`、改方原结果和已签件号。省略原号时显示最近一次改方。查询会尝试查实在办改方。 |
-| `/develop` | `mount`、`handoff_id` | `signed` 清单及固定首执。未签交时可在补足剂量或核实改方后续办。已签同号同参复领。 |
+| `/develop` | `mount`、`handoff_id`，可选 `zone`（`left`/`right`） | 无 `zone` 按整纸签交；带 `zone` 办理分区交件，返回 `pending`、`rejected` 或 `signed`。未签交时可在补足剂量或核实改方后续办。已签同号同参复领。 |
 | `/artifact` | `artifact_id` | 已签原件，含首执、实际闪次、剂量及正式配方。 |
 
 `mount` 由 `/issue` 发出，包含 `paper_id`、`mount_id` 和 `face`，后续按返回的对象提交。`recipe` 含 `recipe_id`、`batch_id`、`target`、`masks`、`previous_recipe_id`。成功改方保持原校样与遮片快照，并引用先前的配方号。
@@ -57,9 +57,10 @@ curl -sS -H 'Content-Type: application/json' -d '{"paper_id":"P","face":"front",
 | --- | --- | --- |
 | `/flash` | `mount`、`recipe_id`、`operation_id`、`mask` | `flashed` 携实闪号、序号、增量和当时累计，或 `rejected` 携理由。 |
 | `/local-flash` | `mount`、`operation_id`、`mask` | 从灯台本机有效配方就地办理，结果同 `/flash`。 |
+| `/seal` | `mount`、`operation_id`、`zone`（`left`/`right`） | 灯台按受理时实际配方和剂量裁决分区封止：恰达区目标返回 `sealed`（携封止时配方、全幅剂量、区剂量和本区正量实闪），否则 `rejected` 携 `zone_not_at_target`。同号幂等、异参 409；已封区换号 409。 |
 | `/snapshot` | `paper_id` | 该纸有效配方、任次、实际剂量、闪次序列。 |
-| `/outcome` | `kind`（`amend` 或 `flash`）、`operation_id` | 查得原正式结局时返回 `outcome` 对象，未知时为 `null`。 |
+| `/outcome` | `kind`（`amend`、`flash` 或 `seal`）、`operation_id` | 查得原正式结局时返回 `outcome` 对象，未知时为 `null`。 |
 
-`/mount` 和 `/activate` 由配方台组织调用。闪令与改方各有自己的原号空间。同类原号的已记录结果可按原参复领。同号异参返回 HTTP 409。错误 JSON、缺测和格式错误返回 400，未知档案返回 404，不可达校样目标返回 422，按需读取的服务不可用时返回 503。HTTP 业务错误包含 `error`。闪令和改方的正式业务状态通过响应中的 `state` 和结局字段区分。待核改方的 `outcome` 和 `receipt` 为 `null`。原号查询可以把待核结清，重投同一改方可以在送达前失答后续办。已完成交件结束新改方资格。
+`/mount` 和 `/activate` 由配方台组织调用。闪令、改方和封止各有自己的原号空间。同类原号的已记录结果可按原参复领。同号异参返回 HTTP 409。错误 JSON、缺测和格式错误返回 400，未知档案返回 404，不可达校样目标返回 422，按需读取的服务不可用时返回 503。HTTP 业务错误包含 `error`。闪令和改方的正式业务状态通过响应中的 `state` 和结局字段区分。待核改方的 `outcome` 和 `receipt` 为 `null`。原号查询可以把待核结清，重投同一改方可以在送达前失答后续办。已封止的区不得再受光或改目标，另一侧仍可继续曝光与合法改方。已完成交件（整纸签交或两区齐签）结束新改方资格。分区交件细节见 `ZONE_HANDOFF.md`。
 
 服务只用合成遮片和整数格计量。确定性回归通过本机 HTTP 逐个控制送达顺序，实际重开原 SQLite 文件，使用手算剂量和正式签件断言业务结果。

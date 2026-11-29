@@ -5,6 +5,7 @@ from calibration.catalog import ProofCatalog
 from contracts import BusinessError, connect, identifier
 from finish.archive import ArtifactArchive
 from finish.intake import develop_paper
+from finish.zones import ZoneHandoffRegistry
 from lamp.service import json_server, request_json
 from lamp.view import LampSnapshot
 from paper.issue import issue_paper
@@ -29,6 +30,11 @@ class LampClient:
         response = request_json(self.origin, '/outcome', {'kind': kind, 'operation_id': operation_id})
         return response['outcome']
 
+    def seal_zone(self, mount, operation_id, zone):
+        return request_json(self.origin, '/seal',
+                            {'mount': mount.as_payload(), 'operation_id': operation_id,
+                             'zone': zone})
+
     def read_snapshot(self, paper_id):
         response = request_json(self.origin, '/snapshot', {'paper_id': paper_id})
         return LampSnapshot.from_payload(response)
@@ -43,6 +49,7 @@ class DeskApplication:
             RecipeStore(db).initialize()
             PaperRegister(db).initialize()
             ArtifactArchive(db).initialize()
+            ZoneHandoffRegistry(db).initialize()
 
     def handle_json(self, path, body):
         with closing(connect(self.database)) as db:
@@ -53,7 +60,12 @@ class DeskApplication:
                 return freeze_recipe(ProofCatalog(db), store, body.get('batch_id'))
             if path == '/artifact':
                 artifact_id = identifier(body.get('artifact_id'), 'artifact_id')
-                return ArtifactArchive(db).get_artifact(artifact_id)
+                try:
+                    return ArtifactArchive(db).get_artifact(artifact_id)
+                except BusinessError as error:
+                    if error.code != 'artifact_not_found':
+                        raise
+                    return ZoneHandoffRegistry(db).get_artifact(artifact_id)
 
             register = PaperRegister(db)
             if path == '/issue':
@@ -68,7 +80,8 @@ class DeskApplication:
                     operation_id = identifier(operation_id, 'operation_id')
                 return get_status(store, register, amendments, self.lamp, paper_id, operation_id)
             if path == '/develop':
-                return develop_paper(register, store, amendments, ArtifactArchive(db), self.lamp, body)
+                return develop_paper(register, store, amendments, ArtifactArchive(db),
+                                     ZoneHandoffRegistry(db), self.lamp, body)
         raise BusinessError('route_not_found', 404)
 
 

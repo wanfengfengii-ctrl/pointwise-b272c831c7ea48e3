@@ -26,6 +26,11 @@ class ArtifactArchive:
                               (handoff_id,)).fetchone()
         return None if row is None else json.loads(row['body'])
 
+    def get_by_paper(self, paper_id):
+        row = self.db.execute('SELECT body FROM artifacts WHERE paper_id = ?',
+                              (paper_id,)).fetchone()
+        return None if row is None else json.loads(row['body'])
+
     def get_artifact(self, artifact_id):
         row = self.db.execute('SELECT body FROM artifacts WHERE artifact_id = ?',
                               (artifact_id,)).fetchone()

@@ -52,7 +52,8 @@ def settle_amendment(store, entry, outcome):
         receipt = AmendReceipt(pending['operation_id'], pending['paper_id'],
                                expected['recipe_id'], sequence, dose).as_payload()
     elif state == 'rejected':
-        if outcome.get('recipe') != base or outcome.get('reason') != 'unreachable_target':
+        if outcome.get('recipe') != base or outcome.get('reason') not in (
+                'unreachable_target', 'zone_sealed'):
             return pending
         receipt = None
     else:

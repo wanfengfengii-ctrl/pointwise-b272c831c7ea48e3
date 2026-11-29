@@ -24,6 +24,11 @@ class LampJournal:
                 sequence INTEGER NOT NULL, body TEXT NOT NULL,
                 PRIMARY KEY (paper_id, sequence)
             );
+            CREATE TABLE IF NOT EXISTS lamp_zone_seals (
+                paper_id TEXT NOT NULL REFERENCES lamp_mounts(paper_id),
+                zone TEXT NOT NULL, operation_id TEXT NOT NULL, result TEXT NOT NULL,
+                PRIMARY KEY (paper_id, zone)
+            );
         ''')
 
     def unit_of_work(self, *, writing=True):
@@ -65,3 +70,19 @@ class LampJournal:
         rows = self.db.execute('''SELECT body FROM lamp_flashes
             WHERE paper_id = ? ORDER BY sequence''', (paper_id,))
         return [json.loads(row['body']) for row in rows]
+
+    def get_zone_seal(self, paper_id, zone):
+        row = self.db.execute('''SELECT operation_id, result FROM lamp_zone_seals
+            WHERE paper_id = ? AND zone = ?''', (paper_id, zone)).fetchone()
+        if row is None:
+            return None
+        return {'operation_id': row['operation_id'], 'result': json.loads(row['result'])}
+
+    def list_zone_seals(self, paper_id):
+        rows = self.db.execute('''SELECT zone, result FROM lamp_zone_seals
+            WHERE paper_id = ? ORDER BY zone''', (paper_id,))
+        return [{'zone': row['zone'], 'result': json.loads(row['result'])} for row in rows]
+
+    def record_zone_seal(self, paper_id, zone, operation_id, result):
+        self.db.execute('INSERT INTO lamp_zone_seals VALUES (?, ?, ?, ?)',
+                        (paper_id, zone, operation_id, dump(result)))
